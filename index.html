@@ -1,0 +1,788 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ERP & Multi-Marketplace AI E-Invoicing</title>
+    <style>
+        :root {
+            --bg: #f1f5f9;
+            --surface: #ffffff;
+            --border: #e2e8f0;
+            --text: #0f172a;
+            --muted: #64748b;
+            --primary: #ea580c;
+            --primary-hover: #c2410c;
+            --ai: #0284c7;
+            --ai-hover: #0369a1;
+            --success: #16a34a;
+            --danger: #dc2626;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+        body { background: var(--bg); color: var(--text); font-size: 14px; }
+        header {
+            background: #0f172a; color: #fff; padding: 14px 24px;
+            display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;
+        }
+        header h1 { font-size: 17px; font-weight: 600; letter-spacing: -0.2px; }
+        header span { color: #fb923c; }
+        .header-right { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+        .tabs { display: flex; gap: 8px; }
+        .tab-btn {
+            background: #1e293b; color: #cbd5e1; border: 1px solid #334155;
+            padding: 7px 14px; border-radius: 6px; cursor: pointer; font-weight: 500;
+        }
+        .tab-btn.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+        .lang-switch {
+            display: flex; background: #1e293b; border: 1px solid #334155; border-radius: 6px; overflow: hidden;
+        }
+        .lang-btn {
+            background: transparent; color: #94a3b8; border: none; padding: 6px 10px;
+            font-size: 12px; font-weight: 700; cursor: pointer;
+        }
+        .lang-btn.active { background: #38bdf8; color: #0f172a; }
+        .container { max-width: 1400px; margin: 20px auto; padding: 0 20px; }
+        .toolbar {
+            background: var(--surface); padding: 14px 18px; border-radius: 8px;
+            border: 1px solid var(--border); display: flex; justify-content: space-between;
+            align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 16px;
+        }
+        .filters { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+        input, select, textarea {
+            padding: 8px 10px; border: 1px solid var(--border); border-radius: 6px;
+            font-size: 13px; background: #fff; color: var(--text);
+        }
+        input:focus, select:focus, textarea:focus { outline: none; border-color: var(--primary); }
+        .btn {
+            padding: 8px 14px; border-radius: 6px; border: none; cursor: pointer;
+            font-weight: 600; font-size: 13px; display: inline-flex; align-items: center; gap: 6px;
+        }
+        .btn-primary { background: var(--primary); color: #fff; }
+        .btn-primary:hover { background: var(--primary-hover); }
+        .btn-ai { background: var(--ai); color: #fff; }
+        .btn-ai:hover { background: var(--ai-hover); }
+        .btn-dark { background: #1e293b; color: #fff; }
+        .btn-dark:hover { background: #0f172a; }
+        .btn-success { background: var(--success); color: #fff; }
+        .btn-danger { background: #fee2e2; color: var(--danger); }
+        .btn-ghost { background: #f8fafc; color: var(--text); border: 1px solid var(--border); }
+        .btn-sm { padding: 5px 10px; font-size: 12px; }
+
+        .card { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; overflow: hidden; margin-bottom: 16px; }
+        .ai-panel {
+            background: #f0f9ff; border: 1px solid #7dd3fc; border-radius: 8px;
+            padding: 16px 20px; margin-bottom: 16px; display: none;
+        }
+        .ai-item {
+            background: #fff; border-left: 4px solid #0284c7; padding: 10px 14px;
+            border-radius: 6px; margin-top: 8px; border: 1px solid #e0f2fe; border-left-width: 4px;
+        }
+        table { width: 100%; border-collapse: collapse; }
+        th {
+            background: #f8fafc; text-align: left; padding: 11px 14px; font-size: 12px;
+            color: var(--muted); text-transform: uppercase; border-bottom: 1px solid var(--border);
+        }
+        td { padding: 12px 14px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+        tr:hover td { background: #f8fafc; }
+
+        .badge { padding: 3px 8px; border-radius: 4px; font-size: 11px; font-weight: 700; display: inline-block; }
+        .mp-hb { background: #ffedd5; color: #c2410c; }
+        .mp-n11 { background: #ede9fe; color: #6d28d9; }
+        .mp-ty { background: #fef3c7; color: #b45309; }
+
+        .st-wait { background: #fef3c7; color: #b45309; }
+        .st-done { background: #dcfce7; color: #15803d; }
+        .st-err { background: #fee2e2; color: #b91c1c; }
+        .st-cancel { background: #e2e8f0; color: #475569; }
+
+        .drawer-backdrop {
+            position: fixed; inset: 0; background: rgba(15, 23, 42, 0.45);
+            display: none; justify-content: flex-end; z-index: 50;
+        }
+        .drawer-backdrop.open { display: flex; }
+        .drawer {
+            width: 520px; max-width: 100%; background: #fff; height: 100%;
+            display: flex; flex-direction: column; box-shadow: -8px 0 24px rgba(0,0,0,0.12);
+        }
+        .drawer-body { padding: 20px; overflow-y: auto; flex: 1; }
+        .drawer-footer {
+            padding: 14px 20px; border-top: 1px solid var(--border);
+            display: flex; justify-content: space-between; align-items: center; background: #f8fafc;
+        }
+        .section-title {
+            font-size: 13px; font-weight: 700; color: #334155; margin: 16px 0 10px;
+            padding-bottom: 6px; border-bottom: 1px solid var(--border);
+        }
+        .section-title:first-child { margin-top: 0; }
+        .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px; }
+        .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; margin-bottom: 10px; }
+        .field { display: flex; flex-direction: column; gap: 4px; margin-bottom: 10px; }
+        .field label { font-size: 12px; font-weight: 600; color: #475569; }
+        .item-row { display: grid; grid-template-columns: 1.1fr 2fr 0.6fr 0.9fr 30px; gap: 6px; margin-bottom: 8px; align-items: center; }
+        .total-box {
+            background: #f8fafc; border: 1px solid var(--border); padding: 12px 14px;
+            border-radius: 6px; display: flex; justify-content: space-between; align-items: center;
+            margin-top: 12px; font-weight: 700;
+        }
+        .total-box span:last-child { color: var(--success); font-size: 16px; }
+        .page { display: none; }
+        .page.active { display: block; }
+        .stats-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 16px; }
+        .stat-card { background: #fff; border: 1px solid var(--border); border-radius: 8px; padding: 16px; }
+        .stat-card .lbl { font-size: 12px; color: var(--muted); font-weight: 600; }
+        .stat-card .val { font-size: 22px; font-weight: 700; margin-top: 6px; }
+        .toast {
+            position: fixed; bottom: 20px; left: 20px; background: #0f172a; color: #fff;
+            padding: 12px 18px; border-radius: 8px; font-size: 13px; display: none; z-index: 100;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.2);
+        }
+    </style>
+</head>
+<body>
+
+<header>
+    <h1><span>ERP</span> & Multi-Marketplace AI E-Invoicing</h1>
+    <div class="header-right">
+        <div class="tabs">
+            <button class="tab-btn active" id="tabOrders" onclick="switchPage('orders', this)">Orders & Invoicing</button>
+            <button class="tab-btn" id="tabReports" onclick="switchPage('reports', this)">Finance & Payouts</button>
+            <button class="tab-btn" id="tabSettings" onclick="switchPage('settings', this)">API & ERP Settings</button>
+        </div>
+        <div class="lang-switch">
+            <button class="lang-btn active" id="btnEn" onclick="setLang('en')">EN</button>
+            <button class="lang-btn" id="btnTr" onclick="setLang('tr')">TR</button>
+        </div>
+    </div>
+</header>
+
+<div class="container">
+    <!-- ORDERS PAGE -->
+    <div id="page-orders" class="page active">
+        <div class="toolbar">
+            <div class="filters">
+                <input type="text" id="searchInput" placeholder="Search order ID, customer..." oninput="renderOrders()">
+                <select id="mpFilter" onchange="renderOrders()">
+                    <option value="" id="optAllMp">All Marketplaces</option>
+                    <option value="Hepsiburada">Hepsiburada</option>
+                    <option value="N11">N11</option>
+                    <option value="Trendyol">Trendyol</option>
+                </select>
+                <select id="statusFilter" onchange="renderOrders()">
+                    <option value="" id="optAllSt">All Statuses</option>
+                    <option value="Bekliyor" id="optWait">Pending Invoice</option>
+                    <option value="Faturalandı" id="optDone">Invoiced</option>
+                    <option value="Hata" id="optErr">Error</option>
+                </select>
+            </div>
+            <div class="filters">
+                <button class="btn btn-success" id="demoOrderBtn" onclick="injectDemoOrder()">+ Inject Test Order</button>
+                <button class="btn btn-ai" id="aiAuditBtn" onclick="runAiAudit()">🤖 AI Reconciliation & Audit</button>
+                <button class="btn btn-ghost" id="syncLogoBtn" onclick="syncLogoManual()">🔄 Match Logo ERP</button>
+                <button class="btn btn-ghost" id="clearBtn" onclick="clearTests()">Clear Tests</button>
+                <button class="btn btn-dark" id="syncBtn" onclick="syncOrders()">Sync Marketplaces</button>
+            </div>
+        </div>
+
+        <!-- GEMINI AI PANEL -->
+        <div id="aiAuditPanel" class="ai-panel">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+                <strong style="color:#0369a1; font-size:15px;" id="aiPanelTitle">🤖 Gemini AI E-Invoice & Compliance Diagnostic Report</strong>
+                <button class="btn btn-ghost btn-sm" id="aiCloseBtn" onclick="document.getElementById('aiAuditPanel').style.display='none'">Close</button>
+            </div>
+            <div id="aiAuditContent"></div>
+        </div>
+
+        <div class="card">
+            <table>
+                <thead>
+                    <tr>
+                        <th id="thMp">Marketplace / Order ID</th>
+                        <th id="thCust">Customer & Tax ID</th>
+                        <th id="thDate">Date / Carrier</th>
+                        <th id="thAmt">Amount</th>
+                        <th id="thStatus">Invoice Status</th>
+                        <th id="thAct" style="text-align:right;">Actions</th>
+                    </tr>
+                </thead>
+                <tbody id="ordersBody"></tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- FINANCE PAGE -->
+    <div id="page-reports" class="page">
+        <div class="stats-grid" id="statsGrid"></div>
+        <div class="card">
+            <table>
+                <thead>
+                    <tr>
+                        <th id="thRepOrd">Order ID</th>
+                        <th id="thRepMp">Marketplace</th>
+                        <th id="thRepCust">Customer</th>
+                        <th id="thRepDate">Order Date</th>
+                        <th id="thRepPay">Est. Payout Date</th>
+                        <th id="thRepAmt">Amount</th>
+                        <th id="thRepInv">Invoice</th>
+                    </tr>
+                </thead>
+                <tbody id="payoutBody"></tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- SETTINGS PAGE -->
+    <div id="page-settings" class="page">
+        <div class="grid-2">
+            <div class="card" style="padding:20px;">
+                <div class="section-title" id="stLogoTitle">Logo İşbaşı ERP API Configuration</div>
+                <div class="field"><label>API Base URL</label><input type="text" id="st_base_url"></div>
+                <div class="field"><label>ERP Email</label><input type="email" id="st_email"></div>
+                <div class="field"><label>ERP Password</label><input type="password" id="st_password"></div>
+                <div class="field"><label>ERP API Key</label><input type="text" id="st_api_key"></div>
+                <div class="field"><label>Default VAT (%)</label><input type="number" id="st_vat" value="20"></div>
+                <button class="btn btn-primary" onclick="saveLogoSettings()" id="btnSaveLogo">Save ERP Settings</button>
+            </div>
+
+            <div class="card" style="padding:20px;">
+                <div class="section-title" id="stMpTitle">Marketplace Credentials & Settlement Terms</div>
+                <div class="grid-2">
+                    <div class="field"><label>HB Merchant ID</label><input type="text" id="mp_hb_id"></div>
+                    <div class="field"><label>HB Secret Key</label><input type="password" id="mp_hb_secret"></div>
+                </div>
+                <div class="grid-2">
+                    <div class="field"><label>HB User-Agent</label><input type="text" id="mp_hb_ua"></div>
+                    <div class="field"><label>HB Payout Term (Days)</label><input type="number" id="mp_hb_vade"></div>
+                </div>
+                <div class="grid-3">
+                    <div class="field"><label>N11 API Key</label><input type="text" id="mp_n11_key"></div>
+                    <div class="field"><label>N11 Secret</label><input type="password" id="mp_n11_secret"></div>
+                    <div class="field"><label>N11 Payout Term (Days)</label><input type="number" id="mp_n11_vade"></div>
+                </div>
+                <div class="grid-3">
+                    <div class="field"><label>Trendyol Seller ID</label><input type="text" id="mp_ty_id"></div>
+                    <div class="field"><label>Trendyol API Key</label><input type="text" id="mp_ty_key"></div>
+                    <div class="field"><label>Trendyol Secret</label><input type="password" id="mp_ty_secret"></div>
+                </div>
+                <input type="hidden" id="mp_ty_vade" value="14">
+                <button class="btn btn-dark" onclick="saveMpSettings()" id="btnSaveMp">Save Marketplace Settings</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- EDIT DRAWER -->
+<div class="drawer-backdrop" id="drawerBackdrop" onclick="if(event.target===this) closeDrawer()">
+    <div class="drawer">
+        <div class="drawer-body">
+            <div class="section-title" id="drSec1">1. Customer & Tax Details</div>
+            <div class="grid-2">
+                <div class="field">
+                    <label>Customer Type</label>
+                    <select id="ed_is_corp">
+                        <option value="false">Individual (TCKN)</option>
+                        <option value="true">Corporate (VKN)</option>
+                    </select>
+                </div>
+                <div class="field"><label>Email Address</label><input type="email" id="ed_email" placeholder="customer@mail.com"></div>
+            </div>
+            <div class="grid-2">
+                <div class="field"><label>Full Name / Company Title *</label><input type="text" id="ed_name"></div>
+                <div class="field"><label>Tax ID (TCKN / VKN) *</label><input type="text" id="ed_tckn"></div>
+            </div>
+            <div class="field"><label>Tax Office</label><input type="text" id="ed_tax_office"></div>
+
+            <div class="section-title" id="drSec2">2. Shipping & Carrier Details</div>
+            <div class="grid-3">
+                <div class="field"><label>City *</label><input type="text" id="ed_city"></div>
+                <div class="field"><label>District *</label><input type="text" id="ed_district"></div>
+                <div class="field"><label>Postal Code *</label><input type="text" id="ed_postal"></div>
+            </div>
+            <div class="field"><label>Full Address *</label><textarea id="ed_address" rows="2"></textarea></div>
+            <div class="grid-2">
+                <div class="field"><label>Cargo Carrier</label><input type="text" id="ed_cargo"></div>
+                <div class="field"><label>Order Date</label><input type="text" id="ed_date"></div>
+            </div>
+
+            <div class="section-title" style="display:flex; justify-content:space-between; align-items:center;">
+                <span id="drSec3">3. Invoice Line Items (VAT Included)</span>
+                <button class="btn btn-ghost btn-sm" onclick="addItemRow()" id="btnAddRow">+ Add Line</button>
+            </div>
+            <div id="itemsContainer"></div>
+
+            <div class="total-box">
+                <span id="drTotalLbl">Grand Total:</span>
+                <span id="ed_total">0.00 TRY</span>
+            </div>
+        </div>
+        <div class="drawer-footer">
+            <button class="btn btn-ghost" onclick="closeDrawer()" id="btnCancelDr">Cancel</button>
+            <div style="display:flex; gap:8px;">
+                <button class="btn btn-dark" onclick="saveOrderEdits(false)" id="btnSaveOnly">Save Only</button>
+                <button class="btn btn-primary" onclick="saveOrderEdits(true)" id="btnSaveInv">Save & Issue E-Invoice</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+    let currentLang = 'en';
+    let allOrders = [];
+    let activeOrder = null;
+
+    const I18N = {
+        en: {
+            tabOrders: "Orders & Invoicing", tabReports: "Finance & Payouts", tabSettings: "API & ERP Settings",
+            searchPlaceholder: "Search order ID, customer...", optAllMp: "All Marketplaces",
+            optAllSt: "All Statuses", optWait: "Pending Invoice", optDone: "Invoiced", optErr: "Error",
+            demoOrderBtn: "+ Inject Test Order", aiAuditBtn: "🤖 AI Reconciliation & Audit",
+            syncLogoBtn: "🔄 Match Logo ERP", clearBtn: "Clear Tests", syncBtn: "Sync Marketplaces",
+            aiPanelTitle: "🤖 Gemini AI E-Invoice & Compliance Diagnostic Report", aiCloseBtn: "Close",
+            thMp: "Marketplace / Order ID", thCust: "Customer & Tax ID", thDate: "Date / Carrier",
+            thAmt: "Amount", thStatus: "Invoice Status", thAct: "Actions",
+            badgeWait: "Pending", badgeErr: "! Error", badgeCancel: "Cancelled",
+            btnPdf: "PDF", btnEdit: "Edit", btnInvoice: "Issue E-Invoice", btnManual: "Manual Close",
+            revTotal: "Monthly Gross Revenue", daysLeft: "days", invDone: "✓ Invoiced", invWait: "Pending"
+        },
+        tr: {
+            tabOrders: "Siparişler & Faturalama", tabReports: "Finans & Vade Takvimi", tabSettings: "API & Entegrasyon Ayarları",
+            searchPlaceholder: "Sipariş no, müşteri ara...", optAllMp: "Tüm Pazaryerleri",
+            optAllSt: "Tüm Durumlar", optWait: "Fatura Bekliyor", optDone: "Faturalandı", optErr: "Hatalı",
+            demoOrderBtn: "+ Test Siparişi At", aiAuditBtn: "🤖 AI Mutabakat & Hata Analizi",
+            syncLogoBtn: "🔄 Logo Eşleştir", clearBtn: "Testleri Temizle", syncBtn: "Siparişleri Yenile",
+            aiPanelTitle: "🤖 Gemini AI Fatura & GİB Hata Teşhis Raporu", aiCloseBtn: "Kapat",
+            thMp: "Pazaryeri / Sipariş No", thCust: "Müşteri & TCKN/VKN", thDate: "Tarih / Kargo",
+            thAmt: "Tutar", thStatus: "Fatura Durumu", thAct: "İşlemler",
+            badgeWait: "Fatura Bekliyor", badgeErr: "! Hata", badgeCancel: "İptal",
+            btnPdf: "PDF", btnEdit: "Düzenle", btnInvoice: "Fatura Kes", btnManual: "Elle Kapat",
+            revTotal: "Bu Ay Toplam Ciro", daysLeft: "gün", invDone: "✓ Kesildi", invWait: "Bekliyor"
+        }
+    };
+
+    function setLang(lang) {
+        currentLang = lang;
+        document.getElementById('btnEn').classList.toggle('active', lang === 'en');
+        document.getElementById('btnTr').classList.toggle('active', lang === 'tr');
+        const t = I18N[lang];
+        document.getElementById('tabOrders').textContent = t.tabOrders;
+        document.getElementById('tabReports').textContent = t.tabReports;
+        document.getElementById('tabSettings').textContent = t.tabSettings;
+        document.getElementById('searchInput').placeholder = t.searchPlaceholder;
+        document.getElementById('optAllMp').textContent = t.optAllMp;
+        document.getElementById('optAllSt').textContent = t.optAllSt;
+        document.getElementById('optWait').textContent = t.optWait;
+        document.getElementById('optDone').textContent = t.optDone;
+        document.getElementById('optErr').textContent = t.optErr;
+        document.getElementById('demoOrderBtn').textContent = t.demoOrderBtn;
+        document.getElementById('aiAuditBtn').textContent = t.aiAuditBtn;
+        document.getElementById('syncLogoBtn').textContent = t.syncLogoBtn;
+        document.getElementById('clearBtn').textContent = t.clearBtn;
+        document.getElementById('syncBtn').textContent = t.syncBtn;
+        document.getElementById('aiPanelTitle').textContent = t.aiPanelTitle;
+        document.getElementById('aiCloseBtn').textContent = t.aiCloseBtn;
+        document.getElementById('thMp').textContent = t.thMp;
+        document.getElementById('thCust').textContent = t.thCust;
+        document.getElementById('thDate').textContent = t.thDate;
+        document.getElementById('thAmt').textContent = t.thAmt;
+        document.getElementById('thStatus').textContent = t.thStatus;
+        document.getElementById('thAct').textContent = t.thAct;
+        renderOrders();
+    }
+
+    function showToast(msg) {
+        const t = document.getElementById('toast');
+        t.textContent = msg;
+        t.style.display = 'block';
+        setTimeout(() => t.style.display = 'none', 4000);
+    }
+
+    function switchPage(page, btn) {
+        document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+        document.getElementById('page-' + page).classList.add('active');
+        btn.classList.add('active');
+        if (page === 'reports') loadReports();
+        if (page === 'settings') loadSettings();
+    }
+
+    async function injectDemoOrder() {
+        const samples = [
+            {
+                marketplace: "Hepsiburada",
+                customer_name: "Mehmet Demir",
+                tckn_vkn: "11111111111",
+                city: "adana",
+                district: "cukurova",
+                address: "Turgut Özal Bulvarı No: 48",
+                cargo_company: "Hepsijet",
+                items: [{sku: "LG-VRF-01", name: "LG Multi V5 Kontrol Modülü", quantity: 2, price: 15500.0, vat_rate: 20}]
+            },
+            {
+                marketplace: "Trendyol",
+                customer_name: "Akdeniz Yapı Mühendislik Ltd.",
+                tckn_vkn: "614098211", // Intentionally 9 digits to test AI GİB error detection!
+                is_corporate: true,
+                tax_office: "Seyhan",
+                city: "mersin",
+                district: "yenisehir",
+                address: "İnönü Bulvarı No: 112",
+                cargo_company: "Trendyol Express",
+                items: [{sku: "HVAC-CH-04", name: "Endüstriyel Klima Drenaj Pompası", quantity: 3, price: 4200.0, vat_rate: 20}]
+            },
+            {
+                marketplace: "N11",
+                customer_name: "Ayşe Kaya",
+                tckn_vkn: "22222222222",
+                city: "istanbul",
+                district: "kadikoy",
+                address: "Bağdat Caddesi No: 210",
+                cargo_company: "Aras Kargo",
+                items: [{sku: "SMART-AQ-02", name: "Akıllı Termostat & Röle Seti", quantity: 1, price: 6850.0, vat_rate: 20}]
+            }
+        ];
+        const pick = samples[Math.floor(Math.random() * samples.length)];
+        const randId = "TEST-" + pick.marketplace.slice(0,2).toUpperCase() + "-" + Math.floor(1000 + Math.random() * 9000);
+
+        const payload = {
+            order_number: randId,
+            marketplace: pick.marketplace,
+            order_date: new Date().toISOString().slice(0, 19).replace("T", " "),
+            customer_name: pick.customer_name,
+            is_corporate: Boolean(pick.is_corporate),
+            tckn_vkn: pick.tckn_vkn,
+            tax_office: pick.tax_office || "Bireysel",
+            city: pick.city,
+            district: pick.district,
+            address: pick.address,
+            cargo_company: pick.cargo_company,
+            items: pick.items
+        };
+
+        await fetch('/api/orders/ingest', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify(payload)
+        });
+        showToast(currentLang === 'tr' ? `Test siparişi eklendi: ${randId}` : `Test order injected: ${randId}`);
+        await loadOrders();
+    }
+
+    async function loadOrders() {
+        const res = await fetch('/api/orders');
+        allOrders = await res.json();
+        renderOrders();
+    }
+
+    function renderOrders() {
+        const t = I18N[currentLang];
+        const q = document.getElementById('searchInput').value.toLowerCase();
+        const mp = document.getElementById('mpFilter').value;
+        const st = document.getElementById('statusFilter').value;
+        const tbody = document.getElementById('ordersBody');
+
+        const filtered = allOrders.filter(o => {
+            if (mp && o.marketplace !== mp) return false;
+            if (st && o.status !== st) return false;
+            if (q && !(o.order_number.toLowerCase().includes(q) || o.customer_name.toLowerCase().includes(q))) return false;
+            return true;
+        });
+
+        tbody.innerHTML = filtered.map(o => {
+            const mpClass = o.marketplace === 'Hepsiburada' ? 'mp-hb' : (o.marketplace === 'N11' ? 'mp-n11' : 'mp-ty');
+            let stBadge = `<span class="badge st-wait">${t.badgeWait}</span>`;
+            if (o.status === 'Faturalandı') stBadge = `<span class="badge st-done">✓ ${o.logo_invoice_no || 'OK'}</span>`;
+            else if (o.status === 'Hata') stBadge = `<span class="badge st-err" title="${o.error_message || ''}">${t.badgeErr}</span>`;
+            else if (o.status === 'İptal Edildi') stBadge = `<span class="badge st-cancel">${t.badgeCancel}</span>`;
+
+            const pdfBtn = o.invoice_pdf_token
+                ? `<a class="btn btn-ghost btn-sm" href="/e-fatura/${o.invoice_pdf_token}.pdf" target="_blank">${t.btnPdf}</a>`
+                : '';
+
+            const actionBtn = o.status !== 'Faturalandı'
+                ? `<button class="btn btn-primary btn-sm" onclick="invoiceOrder('${o.order_number}')">${t.btnInvoice}</button>
+                   <button class="btn btn-ghost btn-sm" onclick="manualClose('${o.order_number}')">${t.btnManual}</button>`
+                : '';
+
+            return `
+                <tr>
+                    <td>
+                        <span class="badge ${mpClass}">${o.marketplace}</span><br>
+                        <strong style="font-size:13px;">${o.order_number}</strong>
+                    </td>
+                    <td>
+                        <strong>${o.customer_name}</strong><br>
+                        <span style="color:var(--muted); font-size:12px;">TC/VKN: ${o.customer_tckn_vkn}</span>
+                    </td>
+                    <td>
+                        <span>${o.order_date}</span><br>
+                        <span style="color:var(--muted); font-size:12px;">${o.cargo_company}</span>
+                    </td>
+                    <td><strong>${Number(o.total_amount).toLocaleString('tr-TR', {minimumFractionDigits:2})} TRY</strong></td>
+                    <td>
+                        ${stBadge}
+                        ${o.error_message ? `<div style="color:#b91c1c; font-size:11px; max-width:220px; margin-top:3px;">${o.error_message}</div>` : ''}
+                    </td>
+                    <td style="text-align:right; white-space:nowrap;">
+                        ${pdfBtn}
+                        <button class="btn btn-ghost btn-sm" onclick="openDrawer('${o.order_number}')">${t.btnEdit}</button>
+                        ${actionBtn}
+                    </td>
+                </tr>
+            `;
+        }).join('');
+    }
+
+    async function runAiAudit() {
+        const btn = document.getElementById('aiAuditBtn');
+        const panel = document.getElementById('aiAuditPanel');
+        const content = document.getElementById('aiAuditContent');
+        btn.disabled = true; btn.textContent = '⏳ Gemini Analyzing...';
+        panel.style.display = 'block';
+        content.innerHTML = currentLang === 'tr' ? 'Siparişler GİB / Logo İşbaşı kurallarına göre inceleniyor...' : 'Auditing pending/errored orders against GİB & Logo İşbaşı rules...';
+
+        try {
+            const res = await fetch('/api/ai/reconcile-and-audit', {method: 'POST'});
+            const d = await res.json();
+            content.innerHTML = `
+                <p style="margin-bottom:6px;"><strong>EN Summary:</strong> ${d.summary_en}</p>
+                <p style="margin-bottom:10px;"><strong>TR Özeti:</strong> ${d.summary_tr}</p>
+                ${d.diagnostics.map(x => `
+                    <div class="ai-item">
+                        <strong>[${x.marketplace}] ${x.order_number} (${x.status})</strong><br>
+                        <span><b>Diagnosis / Teşhis:</b> ${x.diagnosis}</span><br>
+                        <span style="color:#0369a1;"><b>Fix / Çözüm:</b> ${x.suggested_fix}</span>
+                    </div>
+                `).join('')}
+            `;
+        } catch (e) {
+            content.innerHTML = 'AI audit error: ' + e;
+        } finally {
+            btn.disabled = false; btn.textContent = I18N[currentLang].aiAuditBtn;
+        }
+    }
+
+    async function syncLogoManual() {
+        showToast('Scanning Logo İşbaşı invoices...');
+        const res = await fetch('/api/orders/sync-logo-invoices', {method: 'POST'});
+        const data = await res.json();
+        showToast(data.message);
+        await loadOrders();
+    }
+
+    async function manualClose(orderNumber) {
+        const res = await fetch(`/api/orders/${orderNumber}/manual-close`, {method: 'POST'});
+        const data = await res.json();
+        showToast(data.message);
+        await loadOrders();
+    }
+
+    async function syncOrders() {
+        const btn = document.getElementById('syncBtn');
+        btn.disabled = true; btn.textContent = 'Syncing...';
+        try {
+            const res = await fetch('/api/orders/sync-now', {method: 'POST'});
+            const data = await res.json();
+            showToast(data.message);
+            await loadOrders();
+        } finally {
+            btn.disabled = false; btn.textContent = I18N[currentLang].syncBtn;
+        }
+    }
+
+    async function invoiceOrder(orderNumber) {
+        showToast('Issuing Logo İşbaşı E-Invoice...');
+        const res = await fetch(`/api/orders/${orderNumber}/invoice`, {method: 'POST'});
+        const data = await res.json();
+        showToast(data.message);
+        await loadOrders();
+    }
+
+    async function clearTests() {
+        const res = await fetch('/api/orders/clear-tests', {method: 'POST'});
+        const data = await res.json();
+        showToast(data.message);
+        await loadOrders();
+    }
+
+    function openDrawer(orderNumber) {
+        const row = allOrders.find(o => o.order_number === orderNumber);
+        if (!row) return;
+        activeOrder = JSON.parse(row.raw_payload);
+
+        document.getElementById('ed_is_corp').value = String(Boolean(activeOrder.is_corporate));
+        document.getElementById('ed_email').value = activeOrder.customer_email || '';
+        document.getElementById('ed_name').value = activeOrder.customer_name || '';
+        document.getElementById('ed_tckn').value = activeOrder.tckn_vkn || '11111111111';
+        document.getElementById('ed_tax_office').value = activeOrder.tax_office || 'Bireysel';
+        document.getElementById('ed_city').value = activeOrder.city || '';
+        document.getElementById('ed_district').value = activeOrder.district || '';
+        document.getElementById('ed_postal').value = activeOrder.postal_code || '01120';
+        document.getElementById('ed_address').value = activeOrder.address || '';
+        document.getElementById('ed_cargo').value = activeOrder.cargo_company || '';
+        document.getElementById('ed_date').value = activeOrder.order_date || '';
+
+        const cont = document.getElementById('itemsContainer');
+        cont.innerHTML = '';
+        (activeOrder.items || []).forEach(it => addItemRow(it));
+        recalcTotal();
+        document.getElementById('drawerBackdrop').classList.add('open');
+    }
+
+    function closeDrawer() {
+        document.getElementById('drawerBackdrop').classList.remove('open');
+    }
+
+    function addItemRow(it = {sku: 'URUN', name: '', quantity: 1, price: 0, vat_rate: 20}) {
+        const cont = document.getElementById('itemsContainer');
+        const div = document.createElement('div');
+        div.className = 'item-row';
+        div.innerHTML = `
+            <input type="text" class="it-sku" value="${it.sku}">
+            <input type="text" class="it-name" value="${it.name}">
+            <input type="number" class="it-qty" value="${it.quantity}" step="1" oninput="recalcTotal()">
+            <input type="number" class="it-price" value="${it.price}" step="0.01" oninput="recalcTotal()">
+            <button class="btn btn-danger btn-sm" onclick="this.parentElement.remove(); recalcTotal();">X</button>
+        `;
+        cont.appendChild(div);
+    }
+
+    function recalcTotal() {
+        let sum = 0;
+        document.querySelectorAll('#itemsContainer .item-row').forEach(r => {
+            const q = parseFloat(r.querySelector('.it-qty').value) || 0;
+            const p = parseFloat(r.querySelector('.it-price').value) || 0;
+            sum += q * p;
+        });
+        document.getElementById('ed_total').textContent = sum.toLocaleString('tr-TR', {minimumFractionDigits:2}) + ' TRY';
+    }
+
+    async function saveOrderEdits(andInvoice) {
+        const items = [];
+        document.querySelectorAll('#itemsContainer .item-row').forEach(r => {
+            items.push({
+                sku: r.querySelector('.it-sku').value || 'URUN',
+                name: r.querySelector('.it-name').value || 'Product',
+                quantity: parseFloat(r.querySelector('.it-qty').value) || 1,
+                price: parseFloat(r.querySelector('.it-price').value) || 0,
+                vat_rate: 20
+            });
+        });
+
+        const payload = {
+            ...activeOrder,
+            is_corporate: document.getElementById('ed_is_corp').value === 'true',
+            customer_email: document.getElementById('ed_email').value,
+            customer_name: document.getElementById('ed_name').value,
+            tckn_vkn: document.getElementById('ed_tckn').value,
+            tax_office: document.getElementById('ed_tax_office').value,
+            city: document.getElementById('ed_city').value,
+            district: document.getElementById('ed_district').value,
+            postal_code: document.getElementById('ed_postal').value,
+            address: document.getElementById('ed_address').value,
+            cargo_company: document.getElementById('ed_cargo').value,
+            order_date: document.getElementById('ed_date').value,
+            items
+        };
+
+        await fetch(`/api/orders/${activeOrder.order_number}`, {
+            method: 'PUT',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify(payload)
+        });
+
+        closeDrawer();
+        if (andInvoice) {
+            await invoiceOrder(activeOrder.order_number);
+        } else {
+            showToast('Order updated.');
+            await loadOrders();
+        }
+    }
+
+    async function loadReports() {
+        const tLabels = I18N[currentLang];
+        const res = await fetch('/api/reports/analytics');
+        const data = await res.json();
+        const t = data.current_month_totals;
+        document.getElementById('statsGrid').innerHTML = `
+            <div class="stat-card"><div class="lbl">${tLabels.revTotal}</div><div class="val">${t.Genel.toLocaleString('tr-TR')} TRY</div></div>
+            <div class="stat-card"><div class="lbl">Hepsiburada</div><div class="val" style="color:#ea580c;">${t.Hepsiburada.toLocaleString('tr-TR')} TRY</div></div>
+            <div class="stat-card"><div class="lbl">N11</div><div class="val" style="color:#6d28d9;">${t.N11.toLocaleString('tr-TR')} TRY</div></div>
+            <div class="stat-card"><div class="lbl">Trendyol</div><div class="val" style="color:#b45309;">${t.Trendyol.toLocaleString('tr-TR')} TRY</div></div>
+        `;
+        document.getElementById('payoutBody').innerHTML = data.payout_schedule.map(p => `
+            <tr>
+                <td><strong>${p.order_number}</strong></td>
+                <td>${p.marketplace}</td>
+                <td>${p.customer}</td>
+                <td>${p.order_date}</td>
+                <td>${p.payout_date} (${p.days_left} ${tLabels.daysLeft})</td>
+                <td><strong>${p.amount.toLocaleString('tr-TR')} TRY</strong></td>
+                <td>${p.is_invoiced ? tLabels.invDone : tLabels.invWait}</td>
+            </tr>
+        `).join('');
+    }
+
+    async function loadSettings() {
+        const s = await (await fetch('/api/settings')).json();
+        document.getElementById('st_base_url').value = s.base_url || '';
+        document.getElementById('st_email').value = s.logo_email || '';
+        document.getElementById('st_password').value = s.logo_password || '';
+        document.getElementById('st_api_key').value = s.logo_api_key || '';
+        document.getElementById('st_vat').value = s.default_vat || 20;
+
+        const mp = await (await fetch('/api/settings/marketplace')).json();
+        document.getElementById('mp_hb_id').value = mp.hb_merchant_id || '';
+        document.getElementById('mp_hb_secret').value = mp.hb_secret_key || '';
+        document.getElementById('mp_hb_ua').value = mp.hb_user_agent || 'erp_integrator_dev';
+        document.getElementById('mp_hb_vade').value = mp.hb_vade || 21;
+        document.getElementById('mp_n11_key').value = mp.n11_api_key || '';
+        document.getElementById('mp_n11_secret').value = mp.n11_api_secret || '';
+        document.getElementById('mp_n11_vade').value = mp.n11_vade || 14;
+        document.getElementById('mp_ty_id').value = mp.ty_seller_id || '';
+        document.getElementById('mp_ty_key').value = mp.ty_api_key || '';
+        document.getElementById('mp_ty_secret').value = mp.ty_api_secret || '';
+        document.getElementById('mp_ty_vade').value = mp.ty_vade || 14;
+    }
+
+    async function saveLogoSettings() {
+        await fetch('/api/settings', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({
+                base_url: document.getElementById('st_base_url').value,
+                logo_email: document.getElementById('st_email').value,
+                logo_password: document.getElementById('st_password').value,
+                logo_api_key: document.getElementById('st_api_key').value,
+                default_vat: parseInt(document.getElementById('st_vat').value) || 20
+            })
+        });
+        showToast('ERP settings saved.');
+    }
+
+    async function saveMpSettings() {
+        await fetch('/api/settings/marketplace', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({
+                ty_seller_id: document.getElementById('mp_ty_id').value,
+                ty_api_key: document.getElementById('mp_ty_key').value,
+                ty_api_secret: document.getElementById('mp_ty_secret').value,
+                ty_vade: parseInt(document.getElementById('mp_ty_vade').value) || 14,
+                hb_merchant_id: document.getElementById('mp_hb_id').value,
+                hb_secret_key: document.getElementById('mp_hb_secret').value,
+                hb_user_agent: document.getElementById('mp_hb_ua').value,
+                hb_vade: parseInt(document.getElementById('mp_hb_vade').value) || 21,
+                n11_api_key: document.getElementById('mp_n11_key').value,
+                n11_api_secret: document.getElementById('mp_n11_secret').value,
+                n11_vade: parseInt(document.getElementById('mp_n11_vade').value) || 14
+            })
+        });
+        showToast('Marketplace settings saved.');
+    }
+
+    loadOrders();
+</script>
+</body>
+</html>
