@@ -5,6 +5,7 @@ from fastapi.responses import FileResponse
 from sqlalchemy import select, text
 from sqlalchemy.orm import Session
 
+from app.api.dashboard import router as dashboard_router
 from app.core.config import settings
 from app.db.database import Base, engine, get_db
 from app.db.models import Order, OrderItem, OrderStatusEnum
@@ -19,6 +20,7 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(title=settings.APP_NAME, version="2.0.0", lifespan=lifespan)
+app.include_router(dashboard_router)
 
 
 @app.get("/", include_in_schema=False)
